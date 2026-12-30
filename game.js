@@ -60,23 +60,23 @@ async function loadPlayer(){
 }
 loadPlayer();
 const clock=new THREE.Clock();
-let shots=5,swipeStart=null,swipeEnd=null,shotVelocity=null,shotActive=false,shotTimer=0,aimLine=null,shotTarget=new THREE.Vector3(0,1.4,-25);
+let shots=5,swipeStart=null,swipeEnd=null,shotVelocity=null,shotActive=false,shotTimer=0,aimLine=null,aimMarker=null,shotTarget=new THREE.Vector3(0,1.4,-25);\nconst aimMaterial=new THREE.LineBasicMaterial({color:0xc8ff43,transparent:true,opacity:.9});\nconst aimGeometry=new THREE.BufferGeometry().setFromPoints([ball.position.clone(),shotTarget.clone()]);aimLine=new THREE.Line(aimGeometry,aimMaterial);scene.add(aimLine);\nconst markerMesh=new THREE.Mesh(new THREE.RingGeometry(.22,.29,32),new THREE.MeshBasicMaterial({color:0xc8ff43,side:THREE.DoubleSide}));markerMesh.position.copy(shotTarget);markerMesh.rotation.y=0;scene.add(markerMesh);
 function showToast(t){toastEl.textContent=t;toastEl.style.opacity='1';setTimeout(()=>toastEl.style.opacity='0',1100)}
 function playClip(index=0){if(!actions.length){showToast('Keine Animation gefunden');return}if(currentAction)currentAction.fadeOut(.18);currentAction=actions[index%actions.length];currentAction.reset().fadeIn(.18).play();currentAction.setLoop(THREE.LoopRepeat);showToast('ANIMATION: '+clips[index%clips.length].name)}
-function setAimFromPointer(ev){const rect=canvas.getBoundingClientRect();const x=(ev.clientX-rect.left)/rect.width*2-1;const y=-((ev.clientY-rect.top)/rect.height)*2+1;const v=new THREE.Vector3(x,y,.5).unproject(camera);const dir=v.sub(camera.position).normalize();const t=(-25-camera.position.z)/dir.z;const p=camera.position.clone().add(dir.multiplyScalar(t));shotTarget.set(THREE.MathUtils.clamp(p.x,-3.35,3.35),THREE.MathUtils.clamp(p.y,.45,2.75),-25);crosshair.style.left=ev.clientX+'px';crosshair.style.top=ev.clientY+'px';crosshair.style.display='block';}
+function setAimFromPointer(ev){const rect=canvas.getBoundingClientRect();const x=(ev.clientX-rect.left)/rect.width*2-1;const y=-((ev.clientY-rect.top)/rect.height)*2+1;const v=new THREE.Vector3(x,y,.5).unproject(camera);const dir=v.sub(camera.position).normalize();const t=(-25-camera.position.z)/dir.z;const p=camera.position.clone().add(dir.multiplyScalar(t));shotTarget.set(THREE.MathUtils.clamp(p.x,-3.35,3.35),THREE.MathUtils.clamp(p.y,.45,2.75),-25);aimGeometry.setFromPoints([ball.position.clone(),new THREE.Vector3(shotTarget.x,.12,shotTarget.z)]);markerMesh.position.set(shotTarget.x,shotTarget.y,shotTarget.z);crosshair.style.left=ev.clientX+'px';crosshair.style.top=ev.clientY+'px';crosshair.style.display='block';}
 canvas.addEventListener('pointerdown',e=>{if(shotActive||shots<=0)return;swipeStart={x:e.clientX,y:e.clientY};setAimFromPointer(e);canvas.setPointerCapture(e.pointerId)});
 canvas.addEventListener('pointermove',e=>{if(!swipeStart)return;swipeEnd={x:e.clientX,y:e.clientY};setAimFromPointer(e)});
 canvas.addEventListener('pointerup',e=>{if(!swipeStart)return;swipeEnd={x:e.clientX,y:e.clientY};setAimFromPointer(e);swipeStart=null;hintEl.textContent='Ziel gewählt · Tippe auf SCHIESSEN'});
-function shoot(){if(shotActive||shots<=0)return;shots--;shotsEl.textContent=shots+' übrig';shotActive=true;shotTimer=0;const start=ball.position.clone();const target=shotTarget.clone();shotVelocity=target.sub(start).multiplyScalar(1.05);shotVelocity.y=Math.max(2.4,shotVelocity.y+2.2);playClip(0);hintEl.textContent='Schuss unterwegs …';}
+function shoot(){if(shotActive||shots<=0)return;shots--;shotsEl.textContent=shots+' übrig';shotActive=true;shotTimer=0;const start=ball.position.clone();const target=shotTarget.clone();const flightTime=2.15;const gravity=8.5;const delta=target.sub(start);shotVelocity=new THREE.Vector3(delta.x/flightTime,(delta.y+.5*gravity*flightTime*flightTime)/flightTime,delta.z/flightTime);playClip(0);hintEl.textContent='Schuss unterwegs …';}
 document.querySelector('#shootBtn').addEventListener('click',shoot);
 document.querySelector('#animBtn').addEventListener('click',()=>playClip(actions.length>1?1:0));
-document.querySelector('#resetBtn').addEventListener('click',()=>{shotActive=false;ball.position.set(0,.35,5.2);ball.rotation.set(0,0,0);keeper.position.x=0;shotVelocity=null;shotTarget.set(0,1.4,-25);crosshair.style.display='none';hintEl.textContent='Über das Spielfeld wischen und Schießen tippen';if(shots===0){shots=5;shotsEl.textContent='5 übrig'}});
+document.querySelector('#resetBtn').addEventListener('click',()=>{shotActive=false;ball.position.set(0,.35,5.2);ball.rotation.set(0,0,0);keeper.position.x=0;shotVelocity=null;shotTarget.set(0,1.4,-25);aimGeometry.setFromPoints([ball.position.clone(),new THREE.Vector3(0,.12,-25)]);markerMesh.position.set(0,1.4,-25);crosshair.style.display='none';hintEl.textContent='Über das Spielfeld wischen und Schießen tippen';if(shots===0){shots=5;shotsEl.textContent='5 übrig'}});
 function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);if(mixer)mixer.update(dt);
- if(shotActive&&shotVelocity){shotTimer+=dt;ball.position.addScaledVector(shotVelocity,dt);shotVelocity.y-=5.8*dt;ball.rotation.x+=dt*7;ball.rotation.z+=dt*3;
+ if(shotActive&&shotVelocity){shotTimer+=dt;ball.position.addScaledVector(shotVelocity,dt);shotVelocity.y-=8.5*dt;ball.rotation.x+=dt*7;ball.rotation.z+=dt*3;
    const keeperTarget=THREE.MathUtils.clamp(shotTarget.x*.65,-2.8,2.8);keeper.position.x=THREE.MathUtils.damp(keeper.position.x,keeperTarget,2.5,dt);
    if(ball.position.z<-25||ball.position.y<.34||shotTimer>4){const scored=ball.position.z<-24.7&&ball.position.y<2.8&&Math.abs(ball.position.x)<3.55;showToast(scored?'TOR!':'GEHALTEN / DANEBEN');shotActive=false;shotVelocity=null;hintEl.textContent='Tippe auf Neu starten für den nächsten Versuch';}
  }
- camera.lookAt(0,1.5,-8);
+ aimLine.visible=!shotActive;markerMesh.visible=!shotActive;camera.lookAt(0,1.5,-8);
  renderer.render(scene,camera);
 }
 animate();
