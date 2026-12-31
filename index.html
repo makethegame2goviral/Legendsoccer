@@ -74,7 +74,7 @@ for(const end of[-1,1]){
  rect(24.5,boxZ,8.5);
  rect(10,smallZ,3.5);
  dot(0,spotZ);
- arc(0,spotZ,9.15,end<0?-.75:Math.PI-.75,end<0?.75:Math.PI+.75);
+ arc(0,spotZ,9.15,end<0?.75:Math.PI+.75,end<0?Math.PI-.75:Math.PI*2-.75);
 }
 const lt=new THREE.CanvasTexture(cv);lt.colorSpace=THREE.SRGBColorSpace;lt.anisotropy=8;
 mesh(new THREE.PlaneGeometry(64,64),0xffffff,0,.005,20,{map:lt,transparent:true}).rotation.x=-Math.PI/2;
