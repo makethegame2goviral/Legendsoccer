@@ -62,7 +62,12 @@ Object.assign(sun.shadow.camera,{left:-12,right:12,top:16,bottom:-12});S.add(sun
 function mesh(g,color,x,y,z,o={}){const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color,roughness:.8,...o}));m.position.set(x,y,z);m.receiveShadow=true;S.add(m);return m}
 const box=(w,h,d,c,x,y,z,o)=>mesh(new THREE.BoxGeometry(w,h,d),c,x,y,z,o);
 // Rasen und Linien nach FIFA-Maßen (105 x 68 m)
-gt.wrapS=gt.wrapT=THREE.RepeatWrapping;gt.repeat.set(12,18);gt.anisotropy=8;
+ // Prozedurale Rasentextur: gt wurde vorher verwendet, ohne angelegt zu sein.
+ const grassCanvas=document.createElement('canvas');grassCanvas.width=256;grassCanvas.height=256;
+ const grassCtx=grassCanvas.getContext('2d');grassCtx.fillStyle='#267b35';grassCtx.fillRect(0,0,256,256);
+ for(let i=0;i<18000;i++){grassCtx.fillStyle=Math.random()<.5?'rgba(8,55,18,.16)':'rgba(190,230,130,.10)';grassCtx.fillRect(Math.random()*256,Math.random()*256,1+Math.random()*2,1+Math.random()*3)}
+ const gt=new THREE.CanvasTexture(grassCanvas);gt.colorSpace=THREE.SRGBColorSpace;
+ gt.wrapS=gt.wrapT=THREE.RepeatWrapping;gt.repeat.set(12,18);gt.anisotropy=8;
 mesh(new THREE.PlaneGeometry(130,170),0xffffff,0,0,MID,{map:gt}).rotation.x=-Math.PI/2;
 const cv=document.createElement('canvas');cv.width=1440;cv.height=2200;const g=cv.getContext('2d'),M=20,Q=v=>(v+36)*M,Z=v=>(v+2.5)*M;
 for(let i=0;i<14;i++){g.fillStyle=i%2?'#00220022':'#e8ff9a18';g.fillRect(Q(-HW),Z(i*7.5),2*HW*M,7.5*M)}
