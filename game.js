@@ -7,7 +7,7 @@ const scene=new THREE.Scene();
 scene.background=new THREE.Color(0x9bc7d7);
 scene.fog=new THREE.FogExp2(0x9bc7d7,.0025);
 const camera=new THREE.PerspectiveCamera(43,innerWidth/innerHeight,.1,220);
-camera.position.set(0,6.2,15.8);
+camera.position.set(0,5.1,15.2);
 const renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});
 renderer.setPixelRatio(Math.min(devicePixelRatio,1.7)); renderer.setSize(innerWidth,innerHeight);
 renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
@@ -83,7 +83,7 @@ const ball=new THREE.Group();scene.add(ball);
 const ballMesh=new THREE.Mesh(new THREE.SphereGeometry(.34,40,32),mat(0xf5f5ee,.38));ballMesh.castShadow=true;ball.add(ballMesh);
 const panelMat=mat(0x17242a,.55);
 for(let i=0;i<5;i++){const patch=new THREE.Mesh(new THREE.CircleGeometry(.095,6),panelMat);patch.position.set(Math.sin(i*1.256)*.32,Math.cos(i*1.256)*.18,Math.cos(i*1.256)*.22);patch.lookAt(patch.position.clone().multiplyScalar(2));ball.add(patch);}
-const ballShadow=new THREE.Mesh(new THREE.CircleGeometry(.48,32),new THREE.MeshBasicMaterial({color:0x07130d,transparent:true,opacity:.3}));ballShadow.rotation.x=-Math.PI/2;ballShadow.position.set(0,.015,0);ball.add(ballShadow);ball.position.set(0,.35,5.2);
+const ballShadow=new THREE.Mesh(new THREE.CircleGeometry(.48,32),new THREE.MeshBasicMaterial({color:0x07130d,transparent:true,opacity:.3}));ballShadow.rotation.x=-Math.PI/2;ballShadow.position.set(0,.015,0);ball.add(ballShadow);ball.position.set(.35,.35,4.7);
 
 // Keeper and wall are detailed placeholder rigs until animated character assets are assigned
 function makeHumanoid(parent,x,z,shirt,skin=0xb98262){
@@ -112,8 +112,8 @@ async function loadPlayer(){
  const candidates=['./model 3.glb','./model 4.glb','./model 5.glb','./model 6.glb','./model 2.glb','./model.glb'];let selected=null,selectedPath='';
  for(const path of candidates){try{const gltf=await loader.loadAsync(path);console.info('GLB',path,'animations:',gltf.animations.map(a=>a.name));if(!selected||gltf.animations.length){selected=gltf;selectedPath=path;}if(gltf.animations.length)break;}catch(e){console.warn('GLB not loaded:',path,e);}}
  if(!selected){statusEl.textContent='Spielermodell nicht gefunden';return;}
- player=selected.scene;fitModel(player);player.position.set(0,0,7.1);player.rotation.y=Math.PI;scene.add(player);
- if(selected.animations.length){mixer=new THREE.AnimationMixer(player);clips=selected.animations;actions=clips.map(c=>mixer.clipAction(c));currentAction=actions[0];currentAction.play();clipEl.textContent='ANIMATION: '+clips[0].name.toUpperCase().slice(0,18);statusEl.textContent='Spieler geladen · '+clips.length+' Animationen';}
+ player=selected.scene;fitModel(player);player.position.set(-1.05,0,6.2);player.rotation.y=Math.PI;scene.add(player);
+ if(selected.animations.length){mixer=new THREE.AnimationMixer(player);clips=selected.animations;actions=clips.map(c=>mixer.clipAction(c));const idleIndex=clips.findIndex(c=>/idle|stand|breath|wait/i.test(c.name));const kickIndex=clips.findIndex(c=>/shoot|kick|free.?kick|strike/i.test(c.name));currentAction=idleIndex>=0?actions[idleIndex]:null;if(currentAction)currentAction.play();player.userData.kickAction=kickIndex>=0?actions[kickIndex]:null;clipEl.textContent='ANIMATION: '+(currentAction?clips[idleIndex].name:'IDLE') .toUpperCase().slice(0,18);statusEl.textContent='Spieler geladen · '+clips.length+' Animationen';}
  else{statusEl.textContent='Spieler geladen · '+selectedPath;clipEl.textContent='ANIMATION: —';}
 }
 loadPlayer();
@@ -127,13 +127,13 @@ function playClip(i=0){if(!actions.length){toast('Keine Animation in diesem Mode
 function setAim(e){const r=canvas.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*2-1,y=-((e.clientY-r.top)/r.height)*2+1;const v=new THREE.Vector3(x,y,.5).unproject(camera),d=v.sub(camera.position).normalize(),t=(-25-camera.position.z)/d.z,p=camera.position.clone().add(d.multiplyScalar(t));shotTarget.set(THREE.MathUtils.clamp(p.x,-3.35,3.35),THREE.MathUtils.clamp(p.y,.45,2.75),-25);aimGeometry.setFromPoints([ball.position.clone(),new THREE.Vector3(shotTarget.x,.08,-25)]);aimLine.computeLineDistances();marker.position.copy(shotTarget);crosshair.style.left=e.clientX+'px';crosshair.style.top=e.clientY+'px';crosshair.style.display='block';}
 canvas.addEventListener('pointerdown',e=>{if(shotActive||shots<=0)return;swipeStart={x:e.clientX,y:e.clientY};setAim(e);canvas.setPointerCapture(e.pointerId);});
 canvas.addEventListener('pointermove',e=>{if(swipeStart)setAim(e);});
-canvas.addEventListener('pointerup',e=>{if(!swipeStart)return;setAim(e);swipeStart=null;hintEl.textContent='Ziel gewählt · Tippe auf SCHIESSEN';});
-function shoot(){if(shotActive||shots<=0)return;shots--;shotsEl.textContent=shots+' übrig';shotActive=true;shotTimer=0;const start=ball.position.clone(),delta=shotTarget.clone().sub(start),flight=2.1,g=8.5;shotVelocity=new THREE.Vector3(delta.x/flight,(delta.y+.5*g*flight*flight)/flight,delta.z/flight);playClip(0);hintEl.textContent='Schuss unterwegs …';}
-$('#shootBtn').addEventListener('click',shoot);$('#animBtn').addEventListener('click',()=>playClip(actions.length>1?1:0));
-$('#resetBtn').addEventListener('click',()=>{shotActive=false;ball.position.set(0,.35,5.2);ball.rotation.set(0,0,0);keeper.position.x=0;shotVelocity=null;shotTarget.set(0,1.4,-25);aimGeometry.setFromPoints([ball.position.clone(),new THREE.Vector3(0,.08,-25)]);aimLine.computeLineDistances();marker.position.copy(shotTarget);crosshair.style.display='none';hintEl.textContent='Wische zum Zielen und tippe SCHIESSEN';if(shots===0){shots=5;shotsEl.textContent='5 übrig';}});
+canvas.addEventListener('pointerup',e=>{if(!swipeStart)return;const dx=e.clientX-swipeStart.x,dy=e.clientY-swipeStart.y;setAim(e);swipeStart=null;if(Math.hypot(dx,dy)>12){shoot();}else{hintEl.textContent='Wische in Richtung deines Schusses';}});
+function shoot(){if(shotActive||shots<=0)return;shots--;shotsEl.textContent=shots+' übrig';shotActive=true;shotTimer=0;const start=ball.position.clone(),delta=shotTarget.clone().sub(start),flight=2.1,g=8.5;shotVelocity=new THREE.Vector3(delta.x/flight,(delta.y+.5*g*flight*flight)/flight,delta.z/flight);const kick=player?.userData?.kickAction;if(kick){if(currentAction&&currentAction!==kick)currentAction.fadeOut(.12);currentAction=kick;currentAction.reset().fadeIn(.12).setLoop(THREE.LoopOnce,1);currentAction.clampWhenFinished=true;}hintEl.textContent='Schuss unterwegs …';}
+$('#shootBtn').addEventListener('click',shoot);$('#animBtn').addEventListener('click',()=>{const kick=player?.userData?.kickAction;if(kick){if(currentAction&&currentAction!==kick)currentAction.fadeOut(.12);currentAction=kick;currentAction.reset().fadeIn(.12).setLoop(THREE.LoopOnce,1);currentAction.clampWhenFinished=true;}else toast('Keine Schussanimation gefunden');});
+$('#resetBtn').addEventListener('click',()=>{shotActive=false;ball.position.set(.35,.35,4.7);ball.rotation.set(0,0,0);keeper.position.x=0;shotVelocity=null;shotTarget.set(0,1.4,-25);aimGeometry.setFromPoints([ball.position.clone(),new THREE.Vector3(0,.08,-25)]);aimLine.computeLineDistances();marker.position.copy(shotTarget);crosshair.style.display='none';hintEl.textContent='Wische vom Ball in Richtung Tor';if(shots===0){shots=5;shotsEl.textContent='5 übrig';}});
 function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);if(mixer)mixer.update(dt);
  if(shotActive&&shotVelocity){shotTimer+=dt;ball.position.addScaledVector(shotVelocity,dt);shotVelocity.y-=8.5*dt;ball.rotation.x+=dt*7;ball.rotation.z+=dt*3;const kx=THREE.MathUtils.clamp(shotTarget.x*.7,-2.8,2.8);keeper.position.x=THREE.MathUtils.damp(keeper.position.x,kx,2.7,dt);if(ball.position.z<-25||ball.position.y<.34||shotTimer>4){const scored=ball.position.z<-24.7&&ball.position.y<2.8&&Math.abs(ball.position.x)<3.55;toast(scored?'GOAL!':'SAVED!');shotActive=false;shotVelocity=null;hintEl.textContent='Neu starten für den nächsten Schuss';}}
- aimLine.visible=!shotActive;marker.visible=!shotActive;camera.lookAt(0,1.4,-9);renderer.render(scene,camera);
+ aimLine.visible=!shotActive;marker.visible=!shotActive;camera.lookAt(0,1.25,-10);renderer.render(scene,camera);
 }
 animate();
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));});
