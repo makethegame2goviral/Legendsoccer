@@ -239,7 +239,7 @@ function act(k){if(!MT||state!=='match'||paused||MT.wait>0)return;const p=MT.me,
 function move(p,dx,dz,speed,dt){if(p.t)speed*=.8+me.level*.04;const d=Math.hypot(dx,dz);if(d>.15&&speed){const r=p.root.position;r.x=THREE.MathUtils.clamp(r.x+dx/d*speed*dt,-20,20);r.z=THREE.MathUtils.clamp(r.z+dz/d*speed*dt,.3,39.7);const a=Math.atan2(dx,dz)-p.root.rotation.y;p.root.rotation.y+=Math.atan2(Math.sin(a),Math.cos(a))*Math.min(1,dt*12);if(p.busy<=0)anim(p,'run',false,speed/5)}else if(p.busy<=0)anim(p,'idle')}
 function matchStep(dt){const b=ball.position;for(const p of figs){p.mix.update(dt);p.cool-=dt;p.busy-=dt;p.ring.visible=p===MT.me}
  if(party)return;
- const m=MT.me.root.position,k=1-Math.exp(-4*dt);MT.cx=(MT.cx??0)+(m.x*.65+b.x*.35-(MT.cx??0))*k;MT.cz=(MT.cz??20)+(m.z*.65+b.z*.35-(MT.cz??20))*k;const f={x:MT.cx,z:MT.cz};C.position.set(f.x*.85,11,f.z+13);C.lookAt(f.x*.85,0,f.z-3);sun.position.set(8,16,12+f.z);sun.target.position.set(0,0,f.z);
+ const k=1-Math.exp(-5*dt);MT.cx=(MT.cx??b.x)+(b.x-(MT.cx??b.x))*k;MT.cz=(MT.cz??b.z)+(b.z-(MT.cz??b.z))*k;const f={x:MT.cx,z:MT.cz};C.position.set(f.x*.85,11,f.z+13);C.lookAt(f.x*.85,0,f.z-3);sun.position.set(8,16,12+f.z);sun.target.position.set(0,0,f.z);
  const left=Math.max(0,Math.ceil(HALF-MT.time));$('lv').textContent=`Blau ${MT.a} : ${MT.b} Rot`;$('sc').textContent=`Nr. ${MT.me.i+1}  |  ${MT.half}. HZ  ${Math.floor(left/60)}:${String(left%60).padStart(2,'0')}`;
  if(MT.wait>0){MT.wait-=dt;if(MT.wait<=0)$('msg').textContent=MT.ko===0?MT.text+': wischen oder Pass drücken':'';return}
  if(MT.ko!==null){for(const p of figs)anim(p,'idle');if(MT.ko===1){MT.wait-=dt;if(MT.wait<-.8)pass(MT.taker)}return}
