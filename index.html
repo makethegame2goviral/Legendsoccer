@@ -18,7 +18,13 @@ h1{font:900 italic clamp(34px,10vw,76px) system-ui;margin:0}
 button:disabled{opacity:.45}
 #ctl{display:none}#joy{position:fixed;left:18px;bottom:calc(18px + env(safe-area-inset-bottom));width:130px;height:130px;border-radius:50%;background:#fff3;touch-action:none}
 #joy i{position:absolute;left:40px;top:40px;width:50px;height:50px;border-radius:50%;background:#fffc}
-#act{position:fixed;right:10px;bottom:calc(14px + env(safe-area-inset-bottom));display:flex;flex-direction:column}#act button{touch-action:none;padding:12px 18px}
+#act{position:fixed;right:14px;bottom:calc(16px + env(safe-area-inset-bottom));display:grid;grid-template-columns:58px 82px;grid-template-rows:58px 82px;gap:9px;align-items:center;justify-items:center}
+#act button{touch-action:none;display:flex;align-items:center;justify-content:center;padding:0;margin:0;border-radius:50%;aspect-ratio:1/1;line-height:1;box-shadow:0 4px 12px #0008,inset 0 2px 3px #ffffff55;border:2px solid #ffffff99;background:radial-gradient(circle at 35% 28%,#83ffad,#19a94e 68%,#087735);color:#062713;text-shadow:0 1px 1px #ffffff66}
+#bw{grid-column:1;grid-row:1;width:48px;height:48px;font-size:11px;background:radial-gradient(circle at 35% 28%,#dceaff,#6389c7 70%,#35548b);color:#071a35}
+#br{grid-column:1;grid-row:2;width:58px;height:58px;font-size:12px;background:radial-gradient(circle at 35% 28%,#fff0a8,#e6a51e 70%,#9a5d08);color:#332000}
+#bp{grid-column:2;grid-row:2;width:68px;height:68px;font-size:13px}
+#bs{grid-column:2;grid-row:1;width:82px;height:82px;font-size:16px;background:radial-gradient(circle at 35% 28%,#ffb0a5,#e34235 68%,#922018);color:#3a0804}
+#act button:active{transform:scale(.94);filter:brightness(1.15)}
 #hud span{background:#071a33e6;padding:8px 14px;border-radius:6px;border-bottom:3px solid #ffd23f;font-variant-numeric:tabular-nums}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
