@@ -19,6 +19,7 @@ button:disabled{opacity:.45}
 #ctl{display:none}#joy{position:fixed;left:18px;bottom:calc(18px + env(safe-area-inset-bottom));width:130px;height:130px;border-radius:50%;background:#fff3;touch-action:none}
 #joy i{position:absolute;left:40px;top:40px;width:50px;height:50px;border-radius:50%;background:#fffc}
 #act{position:fixed;right:10px;bottom:calc(14px + env(safe-area-inset-bottom));display:flex;flex-direction:column}#act button{touch-action:none;padding:12px 18px}
+#swipeTip{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);font:700 13px system-ui;color:#fff;text-shadow:0 2px 5px #000;background:#071b12b8;border:1px solid #ffffff44;border-radius:20px;padding:7px 12px;pointer-events:none;white-space:nowrap}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 </head>
@@ -26,6 +27,7 @@ button:disabled{opacity:.45}
 <div id="hud"><span id="lv"></span><span id="sc"></span><button id="pb">II</button></div>
 <div id="msg"></div>
 <div id="ctl"><div id="joy"><i></i></div><div id="act"><button id="bw">Wechsel</button><button id="br">Sprint</button><button id="bp">Pass</button><button id="bs">Schuss</button></div></div>
+<div id="swipeTip" style="display:none">Swipe zum Schuss · gebogen = Effet</div>
 <div id="menu"><h1>LEGENDSOCCER</h1><p id="info">Lade Spieler …</p><div id="btns"></div></div>
 <script>setTimeout(()=>{const i=document.getElementById('info');if(i.textContent.startsWith('Lade'))i.textContent='Laden fehlgeschlagen. Bitte Internet prüfen und die Seite neu laden.'},30000)</script>
 <script type="module">
@@ -169,18 +171,18 @@ function kickoff(t){MT.owner=null;vel.set(0,0,0);ball.position.set(0,.16,20);for
  const a=figs[t*N],c=figs[t*N+1];a.root.position.set(0,0,t?19.4:20.6);c.root.position.set(1.8,0,t?19.6:20.4);give(a,t,0,20,'Anstoß')}
 function give(p,t,x,z,text){const a=Math.atan2(-x,20-z);p.root.rotation.y=text==='Anstoß'?(t?0:Math.PI):a;if(text!=='Anstoß')p.root.position.set(x-Math.sin(a)*.6,0,z-Math.cos(a)*.6);ball.position.set(x,.16,z);vel.set(0,0,0);MT.owner=p;MT.last=p;MT.ko=t;MT.text=text;MT.taker=p;MT.wait=1;p.cool=0;p.dive=null;p.root.position.y=0;p.root.rotation.z=0;if(!t)MT.me=p;$('msg').textContent=text}
 function startMatch(){party=null;ac??=new (window.AudioContext||window.webkitAudioContext)();ac.resume();team();close();view='match';state='match';resize();
- player.root.visible=false;ball.visible=farGoal.visible=true;figs.forEach(p=>p.root.visible=true);$('ctl').style.display='block';$('pb').style.visibility='visible';
+ player.root.visible=false;ball.visible=farGoal.visible=true;figs.forEach(p=>p.root.visible=true);$('ctl').style.display='block';$('swipeTip').style.display='block';$('pb').style.visibility='visible';
  MT={time:0,half:1,a:0,b:0,wait:1,owner:null,me:figs[0]};kickoff(0);sound(.5,2500,.2)}
-function leaveMatch(){farGoal.visible=false;figs?.forEach(p=>p.root.visible=false);$('ctl').style.display='none';player.root.visible=true;stick.x=stick.y=0;sun.position.set(8,16,12);sun.target.position.set(0,0,0)}
-function kickBall(p,x,z,speed,up){MT.ko=null;const b=ball.position,dx=x-b.x,dz=z-b.z,d=Math.hypot(dx,dz)||1;MT.owner=null;vel.set(dx/d*speed,up,dz/d*speed);
+function leaveMatch(){farGoal.visible=false;figs?.forEach(p=>p.root.visible=false);$('ctl').style.display='none';$('swipeTip').style.display='none';player.root.visible=true;stick.x=stick.y=0;sun.position.set(8,16,12);sun.target.position.set(0,0,0)}
+function kickBall(p,x,z,speed,up,curve=0){MT.ko=null;const b=ball.position,dx=x-b.x,dz=z-b.z,d=Math.hypot(dx,dz)||1;MT.owner=null;vel.set(dx/d*speed,up,dz/d*speed);MT.curve=curve?{x:-dz/d*curve,z:dx/d*curve,power:1}:null;
  p.cool=.5;p.busy=.4;p.root.rotation.y=Math.atan2(dx,dz)-PHI;MT.last=p;p.anim='';anim(p,'kick',true,1.6);if(p.acts.kick)p.acts.kick.time=.4;sound(.12,300,.6)}
 const dist=(a,x,z)=>Math.hypot(a.root.position.x-x,a.root.position.z-z);
 const nearest=(t,x,z)=>figs.filter(q=>q.t===t&&q.i!==GK).sort((u,v)=>dist(u,x,z)-dist(v,x,z))[0];
 function pass(p){const fwd=Math.sin(p.root.rotation.y),fz=Math.cos(p.root.rotation.y);let best,bs=-1e9;
  for(const q of figs)if(q.t===p.t&&q!==p&&q.i!==GK){const dx=q.root.position.x-p.root.position.x,dz=q.root.position.z-p.root.position.z,d=Math.hypot(dx,dz)||1,s=(dx*fwd+dz*fz)/d*10-d*.2+Math.min(8,dist(nearest(1-p.t,q.root.position.x,q.root.position.z),q.root.position.x,q.root.position.z));if(s>bs){bs=s;best=q}}
  kickBall(p,best.root.position.x,best.root.position.z,6+dist(p,best.root.position.x,best.root.position.z)*.8,1);if(!p.t)MT.me=best}
-function shot(p){const gz=p.t?40:0,aimX=p.t?rnd(7):THREE.MathUtils.clamp(p.root.position.x+Math.sin(p.root.rotation.y)*8,-3.2,3.2)+rnd(1);kickBall(p,aimX,gz,(p.t?21:23*boost()),2+Math.random()*2.5)}
-function act(k){if(!MT||state!=='match'||paused||MT.wait>0)return;const p=MT.me,w=ball.position;if(k==='switch'){if(MT.owner!==p)MT.me=figs.filter(q=>!q.t&&q.i!==GK&&q!==p).sort((u,v)=>dist(u,w.x,w.z)-dist(v,w.x,w.z))[0];return}if(MT.owner===p)k==='shoot'?shot(p):pass(p);else if(k==='pass'){const b=ball.position;MT.me=figs.filter(q=>!q.t&&q.i!==GK&&q!==p).sort((u,v)=>dist(u,b.x,b.z)-dist(v,b.x,b.z))[0]}}
+function shot(p,swipe=null){const gz=p.t?40:0,aimX=swipe?swipe.x:(p.t?rnd(7):THREE.MathUtils.clamp(p.root.position.x+Math.sin(p.root.rotation.y)*8,-3.2,3.2)+rnd(1));const aimZ=swipe?swipe.z:gz;const curve=swipe?swipe.curve:0;kickBall(p,aimX,aimZ,(p.t?21:23*boost()),swipe?Math.max(1.8,Math.min(4,2+Math.abs(curve)*.7)):2+Math.random()*2.5,curve)}
+function act(k,swipe=null){if(!MT||state!=='match'||paused||MT.wait>0)return;const p=MT.me,w=ball.position;if(k==='switch'){if(MT.owner!==p)MT.me=figs.filter(q=>!q.t&&q.i!==GK&&q!==p).sort((u,v)=>dist(u,w.x,w.z)-dist(v,w.x,w.z))[0];return}if(MT.owner===p)k==='shoot'?shot(p,swipe):pass(p);else if(k==='pass'){const b=ball.position;MT.me=figs.filter(q=>!q.t&&q.i!==GK&&q!==p).sort((u,v)=>dist(u,b.x,b.z)-dist(v,b.x,b.z))[0]}}
 function move(p,dx,dz,speed,dt){if(p.t)speed*=.8+me.level*.04;const d=Math.hypot(dx,dz);if(d>.15&&speed){const r=p.root.position;r.x=THREE.MathUtils.clamp(r.x+dx/d*speed*dt,-20,20);r.z=THREE.MathUtils.clamp(r.z+dz/d*speed*dt,.3,39.7);p.root.rotation.y=Math.atan2(dx,dz);if(p.busy<=0)anim(p,'run',false,speed/5)}else if(p.busy<=0)anim(p,'idle')}
 function matchStep(dt){const b=ball.position;for(const p of figs){p.mix.update(dt);p.cool-=dt;p.busy-=dt;p.ring.visible=p===MT.me}
  if(party)return;
@@ -208,7 +210,7 @@ function matchStep(dt){const b=ball.position;for(const p of figs){p.mix.update(d
  const o=MT.owner;if(o)MT.last=o;
  if(o){const a=o.root.rotation.y;b.set(o.root.position.x+Math.sin(a)*.6,.16,o.root.position.z+Math.cos(a)*.6);if(!o.t&&o.i!==GK)MT.me=o;
   if(o.i!==GK)for(const q of figs)if(q.t!==o.t&&q.cool<=0&&dist(q,b.x,b.z)<.7){q.cool=1;if(Math.random()<(q.t?.3:.6)){MT.owner=q;o.cool=1;q.cool=.4}break}}
- else{vel.y-=G*dt;b.x+=vel.x*dt;b.y+=vel.y*dt;b.z+=vel.z*dt;if(b.y<.16){b.y=.16;vel.y=vel.y<-1.5?-vel.y*.5:0;const f=1-.7*dt;vel.x*=f;vel.z*=f}
+ else{if(MT.curve){const cv=MT.curve;vel.x+=cv.x*cv.power*dt;vel.z+=cv.z*cv.power*dt;cv.power=Math.max(0,cv.power-dt*.72);if(cv.power===0)MT.curve=null;}vel.y-=G*dt;b.x+=vel.x*dt;b.y+=vel.y*dt;b.z+=vel.z*dt;if(b.y<.16){b.y=.16;vel.y=vel.y<-1.5?-vel.y*.5:0;const f=1-.7*dt;vel.x*=f;vel.z*=f}
   for(const p of figs)if(p.i!==GK&&p.cool<=0&&b.y<1.2&&dist(p,b.x,b.z)<.85){MT.owner=p;p.cool=.25;break}}
  if(!MT.owner&&Math.abs(b.x)>20){const t=1-(MT.last?.t??0),x=Math.sign(b.x)*19.8,z=THREE.MathUtils.clamp(b.z,.5,39.5);give(nearest(t,x,z),t,x,z,'Einwurf');return}
  if((b.z<0||b.z>40)&&(!MT.owner||Math.abs(b.x)<3.6)){const ours=b.z<0;if(Math.abs(b.x)<3.6&&b.y<2.44){const t=ours?0:1;ours?MT.a++:MT.b++;$('msg').textContent='TOR!';sound(2.5,1100,.7);b.z=ours?-1:41;vel.set(0,0,0);MT.owner=null;
@@ -220,6 +222,13 @@ addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);addEventListener('b
 const joy=$('joy'),drag=e=>{const r=joy.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*2-1,y=(e.clientY-r.top)/r.height*2-1,d=Math.max(1,Math.hypot(x,y));stick.x=x/d;stick.y=y/d;joy.firstChild.style.transform=`translate(${stick.x*40}px,${stick.y*40}px)`},stop=()=>{stick.x=stick.y=0;joy.firstChild.style.transform=''};
 joy.onpointerdown=e=>{joy.setPointerCapture(e.pointerId);drag(e)};joy.onpointermove=e=>{if(joy.hasPointerCapture(e.pointerId))drag(e)};joy.onpointerup=joy.onpointercancel=stop;
 for(const[id,k]of[['bp','pass'],['bs','shoot'],['bw','switch']])$(id).onpointerdown=()=>act(k);
+// Swipe-Schuss: die Fingerbahn bestimmt Ziel und seitlichen Effet – auch mitten im laufenden Match.
+let shotSwipe=null;
+const swipeWorld=(x,y)=>{const rect=R.domElement.getBoundingClientRect(),ndc=new THREE.Vector2((x-rect.left)/rect.width*2-1,-((y-rect.top)/rect.height)*2+1),ray=new THREE.Raycaster();ray.setFromCamera(ndc,C);const hit=new THREE.Vector3();return ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0,1,0),-.16),hit)?hit:null};
+R.domElement.addEventListener('pointerdown',e=>{if(state!=='match'||paused||!MT||MT.wait>0||party||MT.owner!==MT.me)return;shotSwipe={id:e.pointerId,points:[{x:e.clientX,y:e.clientY}]};R.domElement.setPointerCapture(e.pointerId)});
+R.domElement.addEventListener('pointermove',e=>{if(!shotSwipe||shotSwipe.id!==e.pointerId)return;const p=shotSwipe.points,last=p[p.length-1];if(Math.hypot(e.clientX-last.x,e.clientY-last.y)>5)p.push({x:e.clientX,y:e.clientY});if(p.length>40)p.splice(1,1)});
+R.domElement.addEventListener('pointerup',e=>{if(!shotSwipe||shotSwipe.id!==e.pointerId)return;const pts=shotSwipe.points;pts.push({x:e.clientX,y:e.clientY});shotSwipe=null;if(pts.length<2)return;const first=pts[0],last=pts[pts.length-1],length=Math.hypot(last.x-first.x,last.y-first.y);if(length<35)return;const target=swipeWorld(last.x,last.y);if(!target)return;const start=swipeWorld(first.x,first.y)||ball.position.clone(),dx=last.x-first.x,dy=last.y-first.y;let bend=0;for(const p of pts){const cross=dx*(p.y-first.y)-dy*(p.x-first.x);bend=Math.abs(cross)>Math.abs(bend)?cross:bend}const curve=THREE.MathUtils.clamp(bend/(length*length)*2.8,-1.8,1.8);const x=THREE.MathUtils.clamp(target.x,-18,18),z=MT.me.t?THREE.MathUtils.clamp(target.z,1,39):THREE.MathUtils.clamp(target.z,1,39);act('shoot',{x,z,curve});});
+R.domElement.addEventListener('pointercancel',()=>shotSwipe=null);
 $('br').onpointerdown=()=>keys.shift=true;$('br').onpointerup=$('br').onpointercancel=$('br').onpointerleave=()=>keys.shift=false;
 function settings(){menu('Einstellungen',[[muted?'Ton: aus':'Ton: an',()=>{muted=!muted;settings()}],[`Halbzeit: ${HALF} Sek.`,()=>{HALF=HALF===90?180:HALF===180?45:90;settings()}],['Zurück',home]],true)}
 $('pb').onclick=()=>{if(state==='menu')return;paused=true;menu('Pause',[['Weiter',close],[muted?'Ton: aus':'Ton: an',b=>{muted=!muted;b.textContent=muted?'Ton: aus':'Ton: an'}],['Hauptmenü',home]])};
