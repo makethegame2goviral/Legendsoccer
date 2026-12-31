@@ -95,9 +95,24 @@ function figure(model,clips){const root=new THREE.Group(),body=model?clone(model
  let cur;return{root,body,mix,acts,play(n,once,speed=1){const a=acts[n];if(!a)return;a.reset();a.timeScale=speed;a.setLoop(once?THREE.LoopOnce:THREE.LoopRepeat);a.clampWhenFinished=true;a.play();if(cur&&cur!==a)a.crossFadeFrom(cur,.2);cur=a}}}
 let UP;function inPlace(clip){for(const t of clip.tracks)if(/hips\.position/i.test(t.name)){const v=t.values,f=[v[0],v[1],v[2]],up=UP??=f.map(Math.abs).indexOf(Math.max(...f.map(Math.abs)));for(let i=0;i<v.length;i++)if(i%3!==up)v[i]=f[i%3]}return clip}
 const loader=new GLTFLoader(),load=f=>loader.loadAsync(PATH+encodeURIComponent(f.replace('_',' '))).catch(()=>loader.loadAsync(PATH+f)).catch(e=>(console.warn(f,e),null));
-const [idle,flip,run,kick,push]=await Promise.all(['model_2.glb','model_3.glb','model_5.glb','model_6.glb','model_4.glb'].map(load));
+const [idle,flip,run,kick,push,extraAvatar]=await Promise.all(['model_2.glb','model_3.glb','model_5.glb','model_6.glb','model_4.glb','model.glb'].map(load));
 const clips={};for(const[k,m]of Object.entries({idle,flip,run,kick,push}))if(m?.animations[0])clips[k]=inPlace(m.animations[0]);
 const model=(idle||kick||run)?.scene;
+function rigCompatible(src,animations){
+ if(!src)return false;
+ const bones=new Set();src.traverse(o=>{if(o.isBone)bones.add(o.name)});
+ const tracks=Object.values(animations).flatMap(a=>a.tracks);
+ if(!bones.size||!tracks.length)return false;
+ const matched=tracks.filter(t=>{const target=t.name.split('.')[0].split(':').pop();return bones.has(target)}).length;
+ return matched/tracks.length>=.55;
+}
+const extraModel=rigCompatible(extraAvatar?.scene,clips)?extraAvatar.scene:null;
+// Spieler-Katalog: neue Avaturn-GLBs hier ergänzen. Jeder Eintrag wird automatisch
+// in beiden Teams verwendet; Animationen werden nur bei passendem Skelett geteilt.
+const PLAYER_CATALOG=[
+ {id:'classic',name:'Classic',number:9,model},
+ {id:'avatar-2',name:'Avaturn 2',number:10,model:extraModel||model}
+];
 const player=figure(model,clips);
 
 // Ton (selbst erzeugt)
@@ -189,10 +204,12 @@ const L=(...p)=>farGoal.add(new THREE.Line(new THREE.BufferGeometry().setFromPoi
 L([-20,0],[-20,40],[20,40],[20,0]);L([-20,20],[20,20]);L([-20.1,40],[-20.1,23.5],[20.1,23.5],[20.1,40]);L([-9,40],[-9,34.5],[9,34.5],[9,40]);
 L(...[...Array(33)].map((_,i)=>[5*Math.cos(i/16*Math.PI),20+5*Math.sin(i/16*Math.PI)]))}
 const HOME=[[-3,25.5],[3,25.5],[-12,27],[-4,28],[4,28],[12,27],[-13,32],[-5,33.5],[5,33.5],[13,32],[0,38.8]],N=11,GK=10;
-function team(){if(figs)return;figs=[];for(let t=0;t<2;t++)for(let i=0;i<N;i++){const f=figure(model,{idle:clips.idle,run:clips.run,kick:clips.kick,flip:clips.flip});
- f.body.traverse(o=>{if(o.isMesh)o.castShadow=false});dress(f.body,i===GK?(t?0xd99a00:0x18804a):(t?0x9e1b22:0x1c3f94),i===GK?0x15181c:(t?0x231316:0x0b1a45));
+function team(){if(figs)return;figs=[];for(let t=0;t<2;t++)for(let i=0;i<N;i++){
+ const spec=PLAYER_CATALOG[i%PLAYER_CATALOG.length],f=figure(spec.model,{idle:clips.idle,run:clips.run,kick:clips.kick,flip:clips.flip});
+ f.body.traverse(o=>{if(o.isMesh)o.castShadow=false});
+ dress(f.body,i===GK?(t?0xd99a00:0x18804a):(t?0x9e1b22:0x1c3f94),i===GK?0x15181c:(t?0x231316:0x0b1a45));
  const ring=new THREE.Mesh(new THREE.RingGeometry(.5,.65,20),new THREE.MeshBasicMaterial({color:0xffe34d}));ring.rotation.x=-Math.PI/2;ring.position.y=.03;ring.visible=false;f.root.add(ring);
- figs.push({...f,t,i,ring,cool:0,busy:0,anim:''})}}
+ figs.push({...f,t,i,ring,cool:0,busy:0,anim:'',catalogId:spec.id,playerName:spec.name,number:spec.number})}}
 function anim(p,n,once,s){if(p.anim!==n){p.anim=n;p.play(n,once,s)}}
 function kickoff(t){MT.owner=null;vel.set(0,0,0);ball.position.set(0,.16,20);for(const p of figs){const h=HOME[p.i];p.root.position.set(h[0],0,p.t?40-h[1]:h[1]);p.root.rotation.y=p.t?0:Math.PI;p.cool=p.busy=0;p.dive=null;p.root.rotation.z=0;anim(p,'idle')}
  const a=figs[t*N],c=figs[t*N+1];a.root.position.set(0,0,t?19.4:20.6);c.root.position.set(1.8,0,t?19.6:20.4);give(a,t,0,20,'Anstoß')}
