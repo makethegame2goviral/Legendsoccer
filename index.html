@@ -271,7 +271,7 @@ function matchStep(dt){const b=ball.position;for(const p of figs){p.mix.update(d
     if(v.t>.9){p.dive=null;r.y=0;p.root.rotation.z=0}continue}move(p,THREE.MathUtils.clamp(b.x,-3.2,3.2)-r.x,line-r.z,6.2,dt);
    if(has&&p.cool<=0)pass(p);else if(!MT.owner&&p.cool<=0&&dist(p,b.x,b.z)<1.15&&b.y<2.3&&Math.abs(b.z-own)<4){MT.owner=p;p.cool=1}continue}
   if(has){const attackDir=p.t?1:-1,targetZ=THREE.MathUtils.clamp(gz+attackDir*1.8,1,39);aiMove(p,r.x*.0,targetZ,6.6,dt);if(p.cool<=0){if(Math.abs(gz-r.z)<16&&Math.abs(r.x)<11)shot(p);else if(figs.some(q=>q.t!==p.t&&dist(q,r.x,r.z)<2.4))pass(p)}}
-  else if(near[p.t].includes(p)&&MT.owner?.t!==p.t){const rank=near[p.t].indexOf(p),lead=Math.min(.32,Math.hypot(vel.x,vel.z)*.025);let tx=b.x+vel.x*lead,tz=b.z+vel.z*lead;if(MT.owner&&MT.owner.t!==p.t){const ownGoal=p.t?40:0,dx=tx-r.x,dz=tz-r.z,d=Math.hypot(dx,dz)||1;tx+=((0-tx)*.0)+(r.x-tx)*.0;tz+=(ownGoal-tz)/Math.max(1,Math.abs(ownGoal-tz))*2.0;if(rank){tx+=(r.x-tx)*.35;tz+=(r.z-tz)*.25}}else if(rank){tx+=(r.x-tx)*.24;tz+=(r.z-tz)*.24}aiMove(p,tx,tz,rank?5.8:6.4,dt)}
+  else if(near[p.t].includes(p)&&MT.owner?.t!==p.t){const rank=near[p.t].indexOf(p),lead=Math.min(.32,Math.hypot(vel.x,vel.z)*.025);let tx=b.x+vel.x*lead,tz=b.z+vel.z*lead;if(MT.owner&&MT.owner.t!==p.t){const ownGoal=p.t?0:40,goalDir=ownGoal>tz?1:-1;tz+=goalDir*2.0;if(rank){tx+=(r.x-tx)*.35;tz+=(r.z-tz)*.25}}else if(rank){tx+=(r.x-tx)*.24;tz+=(r.z-tz)*.24}aiMove(p,tx,tz,rank?5.8:6.4,dt)}
   else{
    const h=HOME[p.i],attackDir=p.t?1:-1,ownBall=MT.owner?.t===p.t;
    let tx,tz,speed;
