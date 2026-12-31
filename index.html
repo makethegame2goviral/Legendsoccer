@@ -79,8 +79,8 @@ function figure(model,clips){const root=new THREE.Group(),body=model?clone(model
  const mix=new THREE.AnimationMixer(body),acts={};for(const k in clips)acts[k]=mix.clipAction(clips[k]);
  let cur;return{root,body,mix,play(n,once,speed=1){const a=acts[n];if(!a)return;a.reset();a.timeScale=speed;a.setLoop(once?THREE.LoopOnce:THREE.LoopRepeat);a.clampWhenFinished=true;a.play();if(cur&&cur!==a)a.crossFadeFrom(cur,.2);cur=a}}}
 function inPlace(clip){for(const t of clip.tracks)if(/hips\.position/i.test(t.name)){const v=t.values,f=[v[0],v[1],v[2]],up=f.map(Math.abs).indexOf(Math.max(...f.map(Math.abs)));for(let i=0;i<v.length;i++)if(i%3!==up)v[i]=f[i%3]}return clip}
-const loader=new GLTFLoader(),load=f=>loader.loadAsync(PATH+f).catch(e=>(console.warn(f,e),null));
-const [idle,flip,run,kick]=await Promise.all(['model_2.glb','model_3.glb','model_5.glb','model_6.glb'].map(load));
+const loader=new GLTFLoader(),load=f=>Promise.race([loader.loadAsync(PATH+encodeURIComponent(f)).catch(e=>(console.warn('Modell nicht geladen:',f,e),null)),new Promise(resolve=>setTimeout(()=>{console.warn('Zeitüberschreitung beim Laden:',f);resolve(null)},12000))]);
+const [idle,flip,run,kick]=await Promise.all(['model 2.glb','model 3.glb','model 5.glb','model 6.glb'].map(load));
 const clips={};for(const[k,m]of Object.entries({idle,flip,run,kick}))if(m?.animations[0])clips[k]=inPlace(m.animations[0]);
 const model=(idle||kick||run)?.scene;
 const player=figure(model,clips),keeper=figure(model,{idle:clips.idle});
